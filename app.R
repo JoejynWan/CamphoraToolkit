@@ -65,7 +65,7 @@ IA_MATRIX_PATH      <- "apps/ImpactAssessment/data/ConsequenceSignificanceMatrix
 ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
 VERSION         <- "v2.10"
-UPDATE_DATE     <- "2026-10-19"
+UPDATE_DATE     <- "2026-11-20"
 options(shiny.maxRequestSize = 30 * 1024^2)
 
 # ── Project Registry ──────────────────────────────────────────────────────────────────────────────
@@ -161,8 +161,8 @@ PROJECTS <- list(
     icon        = "folder",
     category    = "Flora",
     status      = "beta",
-    version     = "v1.1",
-    updated     = "2026-09-03"
+    version     = "v1.2",
+    updated     = "2026-11-20"
   ), 
   
   list(
@@ -1409,7 +1409,7 @@ ui <- page_navbar(
           fileInput("flora_datasheet_file",
                     label = tooltip(
                       span("Master datasheet (.xlsx)", bsicons::bs_icon("info-circle")),
-                      "Must contain the photo filing sheet, with STATUS, TAG_2025, Family, Species, ZOOM_CAM, ZOOM_PHOTO_ID, FS_CAM and FS_PHOTO_ID columns."
+                      "Must contain the photo filing sheet, with BATCH_NO, TAG_2025, FAMILY, SP_2025, ZOOM_CAM, ZOOM_PHOTO_ID, FS_CAM and FS_PHOTO_ID columns."
                     ),
                     accept = ".xlsx", multiple = FALSE),
 
@@ -1418,7 +1418,7 @@ ui <- page_navbar(
                       span("Photo filing sheet name", bsicons::bs_icon("info-circle")),
                       "Name of the sheet in the datasheet holding the photo filing table."
                     ),
-                    value = "Photo Filing (For JO)"),
+                    value = "Tree Tagging"),
 
           hr(),
           h5("Input/output folders", class = "fw-bold mt-1"),
@@ -1443,8 +1443,8 @@ ui <- page_navbar(
           h5("Parameters", class = "fw-bold mt-1"),
           textInput("flora_status",
                     label = tooltip(
-                      span("STATUS to sort", bsicons::bs_icon("info-circle")),
-                      "Comma-separated STATUS values to file, e.g. Batch 3.1, Batch 3.2."
+                      span("BATCH_NO to sort", bsicons::bs_icon("info-circle")),
+                      "Comma-separated BATCH_NO values to file, e.g. Batch 3.1, Batch 3.2."
                     ),
                     placeholder = "e.g. Batch 3.1, Batch 3.2"),
 
@@ -2020,7 +2020,7 @@ ui <- page_navbar(
                 tags$li("Upload the ", strong("master datasheet"), " (.xlsx) and confirm the photo filing sheet name."),
                 tags$li("Select the ", strong("raw photos folder"), " — the parent of the per-session folders named in ", code("ZOOM_CAM"), " and ", code("FS_CAM"), "."),
                 tags$li("Select the ", strong("sorted photos folder"), " to file into."),
-                tags$li("Enter the ", strong("STATUS"), " value(s) to sort, e.g. ", code("Batch 3.1, Batch 3.2"), "."),
+                tags$li("Enter the ", strong("BATCH_NO"), " value(s) to sort, e.g. ", code("Batch 3.1, Batch 3.2"), "."),
                 tags$li("Click ", strong("Sort Photos"), ".")
               ),
               hr(),
@@ -3515,7 +3515,7 @@ server <- function(input, output, session) {
     if (length(photos_dir) == 0 || photos_dir == "")    { flora_log("ERROR: Please select a raw photos folder."); return() }
     if (length(sorted_dir) == 0 || sorted_dir == "")    { flora_log("ERROR: Please select a sorted photos folder."); return() }
     if (trimws(input$flora_sheet_name) == "")           { flora_log("ERROR: Please enter the photo filing sheet name."); return() }
-    if (trimws(input$flora_status) == "")               { flora_log("ERROR: Please enter at least one STATUS to sort."); return() }
+    if (trimws(input$flora_status) == "")               { flora_log("ERROR: Please enter at least one BATCH_NO to sort."); return() }
 
     status_to_sort <- trimws(unlist(strsplit(input$flora_status, ",")))
     status_to_sort <- status_to_sort[nzchar(status_to_sort)]

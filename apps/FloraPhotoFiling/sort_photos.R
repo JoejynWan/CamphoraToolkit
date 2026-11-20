@@ -18,7 +18,7 @@
 #' @param datasheet_path  Path to the master datasheet (.xlsx).
 #' @param photos_dir      Folder containing the raw per-session photo folders.
 #' @param sorted_dir      Destination folder for the sorted photos.
-#' @param status_to_sort  Character vector of STATUS values to sort, e.g.
+#' @param status_to_sort  Character vector of BATCH_NO values to sort, e.g.
 #'                        c("Batch 3.1", "Batch 3.2").
 #' @param sheet_name      Name of the photo filing sheet in the datasheet.
 #' @param log             A function used for progress messages, e.g. message (default) or a Shiny
@@ -29,7 +29,7 @@ sort_flora_photos <- function(datasheet_path,
                               photos_dir,
                               sorted_dir,
                               status_to_sort,
-                              sheet_name = "Photo Filing (For JO)",
+                              sheet_name = "Tree Tagging",
                               log        = message){
 
   ## Both folders are pasted into paths that are later compared against list.files() output, so
@@ -43,7 +43,7 @@ sort_flora_photos <- function(datasheet_path,
 
   data <- read.xlsx(datasheet_path, detectDates = TRUE, sheet = sheet_name)
 
-  required_cols <- c("STATUS", "DATE_MEASURED_2025", "TAG_2025", "Species", "Family",
+  required_cols <- c("BATCH_NO", "DATE_MEASURED_2025", "TAG_2025", "SP_2025", "FAMILY",
                      "ZOOM_CAM", "ZOOM_PHOTO_ID", "FS_CAM", "FS_PHOTO_ID")
   missing_cols  <- setdiff(required_cols, names(data))
 
@@ -56,10 +56,10 @@ sort_flora_photos <- function(datasheet_path,
   ## NOTE: %in%, not ==, so that multiple statuses can be sorted in one run.
   data_clean <- data %>%
     mutate(across(where(is.character), trimws)) %>%
-    filter(STATUS %in% status_to_sort)
+    filter(BATCH_NO %in% status_to_sort)
 
   if (nrow(data_clean) == 0) {
-    stop("No rows in '", sheet_name, "' have STATUS matching: ",
+    stop("No rows in '", sheet_name, "' have BATCH_NO matching: ",
          paste(status_to_sort, collapse = ", "))
   }
 
@@ -70,9 +70,9 @@ sort_flora_photos <- function(datasheet_path,
 
   ## Stack the ZOOM and FS camera columns so both are handled identically
   data_folder <- bind_rows(
-      select(data_clean, DATE_MEASURED_2025, TAG_2025, Species, Family,
+      select(data_clean, DATE_MEASURED_2025, TAG_2025, Species = SP_2025, Family = FAMILY,
              Folder = ZOOM_CAM, PhotoID = ZOOM_PHOTO_ID),
-      select(data_clean, DATE_MEASURED_2025, TAG_2025, Species, Family,
+      select(data_clean, DATE_MEASURED_2025, TAG_2025, Species = SP_2025, Family = FAMILY,
              Folder = FS_CAM,   PhotoID = FS_PHOTO_ID)
     ) %>%
     separate_longer_delim(cols = c(Folder, PhotoID), ";") %>%
