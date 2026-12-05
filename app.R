@@ -65,7 +65,7 @@ IA_MATRIX_PATH      <- "apps/ImpactAssessment/data/ConsequenceSignificanceMatrix
 ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
 VERSION         <- "v2.10"
-UPDATE_DATE     <- "2026-11-20"
+UPDATE_DATE     <- "2026-12-05"
 options(shiny.maxRequestSize = 30 * 1024^2)
 
 # ── Project Registry ──────────────────────────────────────────────────────────────────────────────
@@ -96,8 +96,8 @@ PROJECTS <- list(
     icon        = "moisture",
     category    = "Abiotic",
     status      = "live",
-    version     = "v1.2",
-    updated     = "2026-09-10"
+    version     = "v1.3",
+    updated     = "2026-12-05"
   ),
 
   list(

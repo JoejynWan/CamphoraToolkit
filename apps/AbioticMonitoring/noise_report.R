@@ -10,9 +10,18 @@ noise_report <- function(location, monitoring_pt, path_noise, path_calibration) 
     rename(StartTime = `Start Time`,
            EndTime = `End Time`, 
            LEQ5MIN = `Leq (LAeq)`) %>%
-    mutate(DateTime = as.POSIXct(StartTime, format="%d/%m/%Y %I:%M:%S %p", tz="Asia/Singapore")) %>%
+    # Meter export uses "12/10/2026 9:02:48 am"; a CSV re-saved in Excel becomes "29/10/2026 12:35"
+    mutate(DateTime = parse_date_time(StartTime,
+                                      orders = c("dmY IMS p", "dmY HMS", "dmY HM"),
+                                      tz = "Asia/Singapore", quiet = TRUE)) %>%
     mutate(LEQ5MIN = case_when(LEQ5MIN == 0 ~ NA, .default = LEQ5MIN))
-  
+
+  bad_times <- leq5min$StartTime[is.na(leq5min$DateTime)]
+  if (length(bad_times) > 0) {
+    stop("Could not parse ", length(bad_times), " Start Time value(s) in ", basename(path_noise),
+         ", e.g. '", bad_times[1], "'. Expected d/m/Y with time.")
+  }
+
   leq1h <- leq5min %>%
     group_by(DateHour = floor_date(DateTime, '1 hour')) %>% 
     summarize(LEQ1H = round(10*log10(mean(10^(LEQ5MIN/10), na.rm = TRUE)), 1)) %>%
