@@ -32,7 +32,10 @@ source("apps/FloraPhotoFiling/modules/utils.R")
 source("apps/FloraPhotoFiling/sort_photos.R")
 source("apps/FloraPhotoFiling/resort_tag_dirs.R")
 source("apps/ArboReport_Excel/modules/utils.R")     # needs FloraPhotoFiling/modules/utils.R above
+source("apps/ArboReport_Excel/modules/report_rules.R")
+source("apps/ArboReport_Excel/modules/flora_lookup.R")
 source("apps/ArboReport_Excel/sort_photos.R")
+source("apps/ArboReport_Excel/generate_report.R")
 source("apps/CAGPhotoRenaming/rename_photos.R")
 
 install_load_packages(c(
@@ -47,6 +50,7 @@ install_load_packages(c(
 SPECIES_DB_PATH     <- "apps/CameraTrapProcessing/data/Species_Database.xlsx"
 IA_MATRIX_PATH      <- "apps/ImpactAssessment/data/ConsequenceSignificanceMatrix.xlsx"
 ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
+ARBO_XL_RULES_PATH  <- "apps/ArboReport_Excel/data/ArboExcel_Rules.xlsx"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
 
 
@@ -219,8 +223,25 @@ sort_arbo_xl_photos(
   photos_dir     = arboxl_photos_dir,
   photo_prefix   = arboxl_photo_prefix,
   output_dir     = arboxl_output_dir,
-  sheet_name     = NULL,     # NULL = first sheet
+  sheet_name     = NULL,     # NULL = first sheet; "Arbo" for the master datasheet
+  phase          = NULL,     # e.g. "1A" to file only that phase's trees (needs a Phase column)
   remove_stale   = TRUE
+)
+
+
+#### Arbo Report (Excel): Generate Report ####
+## UNDER CONSTRUCTION. Run with the same phase and output folder as Sort Photos above, so the Photo
+## Link column opens ArboReportPhotos/<Tree ID>. Uncomment and fill in paths before running
+# arboxl_master_path <- "G:/Shared drives/01_Current_Projects_S-Z/Seletar East Arbo/02_Data/Main Data Files/Seletar_Master data_v36_SK.xlsx"
+# arboxl_flora_db    <- "G:/Shared drives/11_Office_Database/In-house Databases/Flora Database/Camphora_FloraDatabase_20241025_JO.xlsx"
+
+generate_arbo_xl_report(
+  datasheet_path = arboxl_master_path,
+  phase          = "1A",     # value of the Phase column in the Arbo tab
+  output_dir     = arboxl_output_dir,
+  rules_path     = ARBO_XL_RULES_PATH,
+  flora_db_path  = NULL,     # or arboxl_flora_db, to fill blank Family/Origin/Status/Habit
+  sheet_name     = "Arbo"
 )
 
 

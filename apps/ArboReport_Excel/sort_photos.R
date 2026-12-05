@@ -1,57 +1,27 @@
 ## sort_photos.R
 ## Core logic for filing arbo photos into the ArboReportPhotos/<Tree.ID>/ folder that accompanies
-## the Excel arbo report, driven by the Photos.by and Photo.no. columns of the arbo report working
-## copy.
+## the Excel arbo report, driven by the Photos.by and Photo.no. columns of the Arbo datasheet.
 ## Called by app.R — do not run this file directly.
 ##
-## UNDER CONSTRUCTION: this will later be merged with the Excel clean-up into a single script that
-## generates the full Excel arbo report.
-
-
-#### Helper functions ####
-
-#' Coerce a Date column read by read.xlsx() into "YYYY-MM-DD" strings.
-#'
-#' detectDates = TRUE gives a Date for proper Excel dates, but a column with any text in it comes
-#' back as character, holding either Excel serial numbers or typed dates.
-#'
-#' @param x A Date, numeric or character vector.
-#'
-#' @return A character vector of "YYYY-MM-DD" dates, NA where the value could not be read.
-format_arbo_xl_date <- function(x){
-  if (inherits(x, "Date")) return(format(x, "%Y-%m-%d"))
-
-  x   <- trimws(as.character(x))
-  out <- rep(NA_character_, length(x))
-
-  is_serial      <- grepl("^[0-9]+(\\.[0-9]+)?$", x)
-  out[is_serial] <- format(convertToDate(as.numeric(x[is_serial])), "%Y-%m-%d")
-
-  for (fmt in c("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%y", "%d-%m-%Y", "%d.%m.%Y")) {
-    todo <- is.na(out) & !is.na(x)
-    if (!any(todo)) break
-    parsed    <- as.Date(x[todo], format = fmt)
-    out[todo] <- ifelse(is.na(parsed), NA_character_, format(parsed, "%Y-%m-%d"))
-  }
-
-  out
-}
+## Run separately from generate_arbo_xl_report() (generate_report.R), with the same datasheet and
+## phase, so the report's Photo Link column points at these folders.
 
 
 #### Main function ####
 
 #' File arbo photos into ArboReportPhotos/<Tree.ID>/<Tree.ID>_<original name>.
 #'
-#' Reads the arbo report working copy, resolves each tree's photo numbers into photos in
+#' Reads the Arbo datasheet, resolves each tree's photo numbers into photos in
 #' <photos_dir>/<photo_prefix>_<YYYY-MM-DD>_<Photos.by>, optionally removes previously filed photos
 #' that the datasheet no longer refers to, then copies the photos across.
 #'
-#' @param datasheet_path  Path to the arbo report working copy (.xlsx).
+#' @param datasheet_path  Path to the Arbo datasheet (.xlsx).
 #' @param photos_dir      Folder containing the raw per-inspection photo folders.
 #' @param photo_prefix    Prefix used in photo folder names, e.g. "Seletar East_Photos" for
 #'                        "Seletar East_Photos_2026-05-25_SK".
 #' @param output_dir      Folder to create the ArboReportPhotos/ folder in.
 #' @param sheet_name      Sheet to read; NULL reads the first sheet.
+#' @param phase           Value of the Phase column to keep, e.g. "1A"; NULL keeps every row.
 #' @param remove_stale    Delete photos in ArboReportPhotos/ that the datasheet no longer refers
 #'                        to, e.g. after a photo number or Tree.ID was corrected.
 #' @param log             A function used for progress messages, e.g. message (default) or a Shiny
@@ -63,6 +33,7 @@ sort_arbo_xl_photos <- function(datasheet_path,
                                 photo_prefix,
                                 output_dir,
                                 sheet_name   = NULL,
+                                phase        = NULL,
                                 remove_stale = TRUE,
                                 log          = message){
 
@@ -72,25 +43,17 @@ sort_arbo_xl_photos <- function(datasheet_path,
 
   #### Read and clean data ####
 
-  if (is.null(sheet_name) || !nzchar(trimws(sheet_name))) sheet_name <- 1
-
-  log(paste("Reading datasheet sheet:", sheet_name))
-
-  data <- read.xlsx(datasheet_path, detectDates = TRUE, sheet = sheet_name)
+  data <- read_arbo_xl_datasheet(datasheet_path, sheet_name, phase, log)
 
   required_cols <- c("Tree.ID", "Date", "Photos.by", "Photo.no.")
   missing_cols  <- setdiff(required_cols, names(data))
 
   if (length(missing_cols) > 0) {
-    stop("Sheet '", sheet_name, "' is missing required column(s): ",
-         paste(missing_cols, collapse = ", "),
+    stop("The datasheet is missing required column(s): ", paste(missing_cols, collapse = ", "),
          "\nFound: ", paste(names(data), collapse = ", "))
   }
 
-  data_clean <- data %>%
-    select(all_of(required_cols)) %>%
-    mutate(across(c(Tree.ID, Photos.by, Photo.no.), ~ trimws(as.character(.x))),
-           Date_chr = format_arbo_xl_date(Date))
+  data_clean <- data %>% select(all_of(required_cols), Date_chr)
 
   no_photos <- data_clean %>% filter(is.na(Photo.no.) | !nzchar(Photo.no.))
 

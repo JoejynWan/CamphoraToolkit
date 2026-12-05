@@ -57,12 +57,16 @@ source("apps/FloraPhotoFiling/modules/utils.R")
 source("apps/FloraPhotoFiling/sort_photos.R")
 source("apps/FloraPhotoFiling/resort_tag_dirs.R")
 source("apps/ArboReport_Excel/modules/utils.R")     # needs FloraPhotoFiling/modules/utils.R above
+source("apps/ArboReport_Excel/modules/report_rules.R")
+source("apps/ArboReport_Excel/modules/flora_lookup.R")
 source("apps/ArboReport_Excel/sort_photos.R")
+source("apps/ArboReport_Excel/generate_report.R")
 source("apps/CAGPhotoRenaming/rename_photos.R")
 
 SPECIES_DB_PATH     <- "apps/CameraTrapProcessing/data/Species_Database.xlsx"
 IA_MATRIX_PATH      <- "apps/ImpactAssessment/data/ConsequenceSignificanceMatrix.xlsx"
 ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
+ARBO_XL_RULES_PATH  <- "apps/ArboReport_Excel/data/ArboExcel_Rules.xlsx"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
 VERSION         <- "v2.10"
 UPDATE_DATE     <- "2026-12-05"
@@ -122,8 +126,8 @@ PROJECTS <- list(
     icon        = "tree",
     category    = "Flora",
     status      = "live",
-    version     = "v2.6",
-    updated     = "2026-10-08"
+    version     = "v2.7",
+    updated     = "2026-12-05"
   ),
 
   list(
@@ -1068,14 +1072,14 @@ ui <- page_navbar(
 
           div(class = "alert alert-warning py-2 small mb-2",
               bsicons::bs_icon("cone-striped"), strong(" Under construction."),
-              " Files photos for the arborist's working copy of the Excel arbo report. The full ",
-              "Excel report generator is still to come."),
+              " Files photos for the Excel arbo report. Run with the same datasheet, phase and ",
+              "output folder as Excel Report: Generate."),
 
           h5("Input file", class = "fw-bold mt-1"),
           fileInput("arboxl_datasheet_file",
                     label = tooltip(
-                      span("Arbo report working copy (.xlsx)", bsicons::bs_icon("info-circle")),
-                      "Must contain Tree.ID, Date, Photos.by and Photo.no. columns."
+                      span("Arbo datasheet (.xlsx)", bsicons::bs_icon("info-circle")),
+                      "Must contain Tree ID, Date, Photos by and Photo no. columns."
                     ),
                     accept = ".xlsx", multiple = FALSE),
           textInput("arboxl_sheet_name",
@@ -1083,7 +1087,13 @@ ui <- page_navbar(
                       span("Sheet name (optional)", bsicons::bs_icon("info-circle")),
                       "Leave blank to read the first sheet."
                     ),
-                    placeholder = "e.g. Sheet1"),
+                    placeholder = "e.g. Arbo"),
+          textInput("arboxl_phase",
+                    label = tooltip(
+                      span("Phase (optional)", bsicons::bs_icon("info-circle")),
+                      "Only file photos for trees with this value in the Phase column. Leave blank for every tree."
+                    ),
+                    placeholder = "e.g. 1A"),
 
           hr(),
           h5("Folders", class = "fw-bold mt-1"),
@@ -1129,6 +1139,79 @@ ui <- page_navbar(
                verbatimTextOutput("arboxl_log_output"), height = 220),
           card(card_header(tagList(bsicons::bs_icon("table"), " Photos per tree")),
                div(style = "overflow-x: auto;", tableOutput("arboxl_preview_table")))
+        )
+      )
+    ),
+
+    # Excel Report: Generate (under construction)
+    nav_panel(
+      title = icon_text("Excel Report: Generate (Under construction)", "cone-striped"),
+      value = "arboxl_report",
+
+      layout_sidebar(
+        fillable = TRUE,
+        sidebar = sidebar(
+          width = 340,
+
+          div(class = "alert alert-warning py-2 small mb-2",
+              bsicons::bs_icon("cone-striped"), strong(" Under construction."),
+              " The wording rules are still being reviewed by the arborists. Run Excel Report: ",
+              "Sort Photos with the same phase and output folder so the Photo Link column works."),
+
+          h5("Input files", class = "fw-bold mt-1"),
+          fileInput("arboxlr_datasheet_file",
+                    label = tooltip(
+                      span("Master datasheet (.xlsx)", bsicons::bs_icon("info-circle")),
+                      "The Arbo tab must contain Site, Tree ID, Species, Northing, Easting, Girth/ spread (m), Height (m), Health, Crown form, Lean, Observations and Other observations."
+                    ),
+                    accept = ".xlsx", multiple = FALSE),
+          textInput("arboxlr_sheet_name",
+                    label = tooltip(
+                      span("Sheet name", bsicons::bs_icon("info-circle")),
+                      "Sheet holding the arbo data."
+                    ),
+                    value = "Arbo"),
+          textInput("arboxlr_phase",
+                    label = tooltip(
+                      span("Phase (optional)", bsicons::bs_icon("info-circle")),
+                      "Only report trees with this value in the Phase column. Leave blank for every tree."
+                    ),
+                    placeholder = "e.g. 1A"),
+          fileInput("arboxlr_flora_db_file",
+                    label = tooltip(
+                      span("Flora database (.xlsx, optional)", bsicons::bs_icon("info-circle")),
+                      "Camphora_FloraDatabase_*.xlsx from In-house Databases/Flora Database. Fills blank Family, Origin, Status and Habit."
+                    ),
+                    accept = ".xlsx", multiple = FALSE),
+
+          hr(),
+          h5("Output", class = "fw-bold mt-1"),
+          p(class = "mb-1",
+            tooltip(span("Output folder", bsicons::bs_icon("info-circle")),
+                    "Use the same folder as Sort Photos, the one holding ArboReportPhotos.")),
+          shinyDirButton("arboxlr_output_dir", label = "Browse...",
+                         title = "Choose output directory",
+                         class = "btn-outline-secondary w-100 mb-1"),
+          verbatimTextOutput("arboxlr_output_dir_display", placeholder = TRUE),
+          textInput("arboxlr_file_name",
+                    label = tooltip(
+                      span("File name (optional)", bsicons::bs_icon("info-circle")),
+                      "Leave blank for Arbo_report_phase_<phase>.xlsx."
+                    ),
+                    placeholder = "e.g. Arbo_report_phase_1A.xlsx"),
+
+          hr(),
+          actionButton("arboxlr_run_btn",
+                       label = tagList(bsicons::bs_icon("play-fill"), " Generate Report"),
+                       class = "btn-primary w-100")
+        ),
+
+        layout_column_wrap(
+          width = 1,
+          card(card_header(tagList(bsicons::bs_icon("terminal"), " Log")),
+               verbatimTextOutput("arboxlr_log_output"), height = 220),
+          card(card_header(tagList(bsicons::bs_icon("table"), " Report preview")),
+               div(style = "overflow-x: auto;", tableOutput("arboxlr_preview_table")))
         )
       )
     )
@@ -1893,9 +1976,9 @@ ui <- page_navbar(
             card_header(tagList("Excel Report: Sort Photos ",
                                 tags$span(class = "proj-badge badge-beta", "Under construction"))),
             card_body(
-              p("Files site photos into the ArboReportPhotos folder that goes with the Excel arbo report. This will later be part of a single script that generates the whole Excel report."),
+              p("Files site photos into the ArboReportPhotos folder that goes with the Excel arbo report."),
               tags$ol(
-                tags$li("Upload the ", strong("arbo report working copy"), " (.xlsx) — must contain ", code("Tree.ID"), ", ", code("Date"), ", ", code("Photos.by"), " and ", code("Photo.no."), "."),
+                tags$li("Upload the ", strong("Arbo datasheet"), " (.xlsx) — must contain ", code("Tree ID"), ", ", code("Date"), ", ", code("Photos by"), " and ", code("Photo no."), ". Optionally enter a ", strong("phase"), "."),
                 tags$li("Select the ", strong("raw photos folder"), " and enter the photo folder prefix, e.g. ", code("Seletar East_Photos"), " for ", code("Seletar East_Photos_2026-05-25_SK"), "."),
                 tags$li("Select an ", strong("output folder"), "."),
                 tags$li("Click ", strong("Sort Photos"), ".")
@@ -1905,6 +1988,26 @@ ui <- page_navbar(
               tags$ul(
                 tags$li(code("ArboReportPhotos/<Tree.ID>/<Tree.ID>_<photo name>"), ", e.g. ", code("ArboReportPhotos/SE0566/SE0566_P1150140.JPG"), "."),
                 tags$li("The log warns about trees where the number of photos found does not match their photo numbers.")
+              )
+            )
+          ),
+
+          card(
+            card_header(tagList("Excel Report: Generate ",
+                                tags$span(class = "proj-badge badge-beta", "Under construction"))),
+            card_body(
+              p("Generates the Excel arbo report from the Arbo tab of the master datasheet, writing the Observations, Assessment, Construction Impact and Recommendation text from the rules in ", code("ArboExcel_Rules.xlsx"), "."),
+              tags$ol(
+                tags$li("Run ", strong("Excel Report: Sort Photos"), " first, with the same phase and output folder."),
+                tags$li("Upload the ", strong("master datasheet"), " (.xlsx), check the sheet name (default ", code("Arbo"), ") and enter the ", strong("phase"), ", e.g. ", code("1A"), "."),
+                tags$li("Optionally upload the ", strong("flora database"), " to fill blank Family, Origin, Status and Habit."),
+                tags$li("Select the ", strong("output folder"), " and click ", strong("Generate Report"), ".")
+              ),
+              hr(),
+              p(strong("Output:")),
+              tags$ul(
+                tags$li(code("Arbo_report_phase_<phase>.xlsx"), " in the output folder, with a Photo Link to each tree's ", code("ArboReportPhotos/<Tree ID>"), " folder."),
+                tags$li("Trees marked ", code("Remove"), " are left out. The log lists checklist terms missing from the rules workbook and trees with Other observations, which need rephrasing by the arborist.")
               )
             )
           )
@@ -2143,6 +2246,7 @@ server <- function(input, output, session) {
   shinyDirChoose(input, "arbophoto_dest_dir",    roots = volumes, session = session)
   shinyDirChoose(input, "arboxl_photos_dir",     roots = volumes, session = session)
   shinyDirChoose(input, "arboxl_output_dir",     roots = volumes, session = session)
+  shinyDirChoose(input, "arboxlr_output_dir",    roots = volumes, session = session)
   shinyDirChoose(input, "si_photos_dir",         roots = volumes, session = session)
   shinyDirChoose(input, "bat1_wav_dir",          roots = volumes, session = session)
   shinyDirChoose(input, "bat2_meta_dir",         roots = volumes, session = session)
@@ -3073,6 +3177,7 @@ server <- function(input, output, session) {
           photo_prefix   = trimws(input$arboxl_photo_prefix),
           output_dir     = output_dir,
           sheet_name     = trimws(input$arboxl_sheet_name),
+          phase          = trimws(input$arboxl_phase),
           remove_stale   = input$arboxl_remove_stale,
           log            = arboxl_log
         )
@@ -3087,13 +3192,87 @@ server <- function(input, output, session) {
 
   output$arboxl_log_output <- renderText({
     if (length(arboxl_rv$log_lines) == 0)
-      "No output yet. Upload the working copy, select folders and click Sort Photos."
+      "No output yet. Upload the datasheet, select folders and click Sort Photos."
     else paste(arboxl_rv$log_lines, collapse = "\n")
   })
 
   output$arboxl_preview_table <- renderTable({
     req(arboxl_rv$preview_data)
     arboxl_rv$preview_data
+  }, striped = TRUE, hover = TRUE, bordered = TRUE, na = "")
+
+
+  # ── Arbo Report: Excel Report Generate (under construction) ─────────────────────────────────────
+  arboxlr_rv <- reactiveValues(
+    log_lines    = character(0),
+    preview_data = NULL
+  )
+  arboxlr_log <- make_logger(arboxlr_rv)
+
+  arboxlr_output_dir_path <- reactive({
+    req(input$arboxlr_output_dir)
+    parseDirPath(volumes, input$arboxlr_output_dir)
+  })
+
+  output$arboxlr_output_dir_display <- renderText({
+    d <- tryCatch(arboxlr_output_dir_path(), error = function(e) "")
+    if (length(d) == 0 || d == "") "No folder selected." else d
+  })
+
+  observeEvent(input$arboxlr_run_btn, {
+
+    arboxlr_rv$log_lines    <- character(0)
+    arboxlr_rv$preview_data <- NULL
+
+    output_dir <- tryCatch(arboxlr_output_dir_path(), error = function(e) "")
+
+    if (is.null(input$arboxlr_datasheet_file))       { arboxlr_log("ERROR: No datasheet uploaded."); return() }
+    if (trimws(input$arboxlr_sheet_name) == "")      { arboxlr_log("ERROR: Please enter the sheet name."); return() }
+    if (length(output_dir) == 0 || output_dir == "") { arboxlr_log("ERROR: Please select an output folder."); return() }
+
+    phase     <- trimws(input$arboxlr_phase)
+    file_name <- trimws(input$arboxlr_file_name)
+    if (nzchar(file_name) && !grepl("\\.xlsx$", file_name, ignore.case = TRUE)) {
+      file_name <- paste0(file_name, ".xlsx")
+    }
+
+    if (!nzchar(phase)) arboxlr_log("No phase given: reporting every tree in the sheet.")
+
+    withProgress(message = "Generating report...", value = 0, {
+      tryCatch({
+
+        incProgress(0.1)
+
+        result <- generate_arbo_xl_report(
+          datasheet_path = input$arboxlr_datasheet_file$datapath,
+          phase          = if (nzchar(phase)) phase else NULL,
+          output_dir     = output_dir,
+          rules_path     = ARBO_XL_RULES_PATH,
+          flora_db_path  = input$arboxlr_flora_db_file$datapath,   # NULL when not uploaded
+          sheet_name     = trimws(input$arboxlr_sheet_name),
+          file_name      = if (nzchar(file_name)) file_name else NULL,
+          log            = arboxlr_log
+        )
+
+        incProgress(0.8)
+        arboxlr_rv$preview_data <- result$report[, c("Tree ID", "Species", "Family", "Status",
+                                                     "Health", "Construction Impact",
+                                                     "Recommendation")]
+        arboxlr_log("Done!")
+
+      }, error = function(e) arboxlr_log(paste("ERROR:", conditionMessage(e))))
+    })
+  })
+
+  output$arboxlr_log_output <- renderText({
+    if (length(arboxlr_rv$log_lines) == 0)
+      "No output yet. Upload the master datasheet, select the output folder and click Generate Report."
+    else paste(arboxlr_rv$log_lines, collapse = "\n")
+  })
+
+  output$arboxlr_preview_table <- renderTable({
+    req(arboxlr_rv$preview_data)
+    arboxlr_rv$preview_data
   }, striped = TRUE, hover = TRUE, bordered = TRUE, na = "")
 
 
