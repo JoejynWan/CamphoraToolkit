@@ -42,6 +42,13 @@ get_photo_paths_row <- function(photo_by, photo_num_input, insp_date, photos_dir
     return(NA)
   }
   
+  # Guard: with no photo numbers (e.g. a blank "" cell), the pattern below collapses to "",
+  # and grep("") would match every photo in the folder.
+  photo_nums_all <- photo_nums_all[!is.na(photo_nums_all)]
+  if (length(photo_nums_all) == 0) {
+    return(NA)
+  }
+
   photo_all <- list.files(photo_folder_full)
   photo_pattern <- paste(sprintf("%04d", photo_nums_all), collapse = "|")
   photo_names <- grep(photo_pattern, photo_all, value = T)

@@ -69,7 +69,7 @@ ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
 ARBO_XL_RULES_PATH  <- "apps/ArboReport_Excel/data/ArboExcel_Rules.xlsx"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
 VERSION         <- "v2.10"
-UPDATE_DATE     <- "2026-12-05"
+UPDATE_DATE     <- "2026-12-14"
 options(shiny.maxRequestSize = 30 * 1024^2)
 
 # ── Project Registry ──────────────────────────────────────────────────────────────────────────────
@@ -113,8 +113,8 @@ PROJECTS <- list(
     icon        = "camera",
     category    = "Fauna",
     status      = "live",
-    version     = "v2.4",
-    updated     = "2026-10-19"
+    version     = "v2.5",
+    updated     = "2026-12-14"
   ),
 
   list(
@@ -126,8 +126,8 @@ PROJECTS <- list(
     icon        = "tree",
     category    = "Flora",
     status      = "live",
-    version     = "v2.7",
-    updated     = "2026-12-05"
+    version     = "v2.8",
+    updated     = "2026-12-14"
   ),
 
   list(
