@@ -5,7 +5,7 @@
 read_video_paths <- function(dir_path){
   
   vid_paths <- list.files(dir_path, recursive = T,
-                          pattern = "(*.AVI|*.MP4|*.MOV)", full.names = T)
+                          pattern = "(*.AVI|*.MP4|*.MOV)", ignore.case = T, full.names = T)
   
   return(vid_paths)
 }

@@ -39,9 +39,12 @@ extract_exif <- function(path_processed, path_raw, path_species_database, log_fn
 
   ## IDs from manual method: every video not in a folder with a Timelapse ddb
   vid_paths <- list.files(path_processed, recursive = T,
-                          pattern = "(*.AVI|*.MP4|*.MOV|*.avi|*.JPG|*.jpg)", full.names = T)
+                          pattern = "(*.AVI|*.MP4|*.MOV|*.JPG)", ignore.case = T, full.names = T)
+  # Guard: paste0(character(0), "/") returns "/", which would match every absolute
+  # Mac/Linux path and wrongly drop all videos when there are no ddb files.
+  ddb_dirs <- if (length(ddb_paths) > 0) paste0(dirname(ddb_paths), "/") else character(0)
   in_timelapse_dir <- vapply(vid_paths, function(p) {
-    any(startsWith(p, paste0(dirname(ddb_paths), "/")))
+    any(startsWith(p, ddb_dirs))
   }, logical(1), USE.NAMES = F)
   manual_vid_paths <- vid_paths[!in_timelapse_dir]
   

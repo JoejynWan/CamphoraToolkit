@@ -7,7 +7,7 @@ library(tidyverse)
 dir_path <- "Z:\\01_Current_Projects\\Rifle Range Nature Park EMMP_Operational Phase_NParks\\02_Camera_Trapping\\Camera_Trap_Data\\02 Processed\\Operational phase monitoring\\Round 7 June 2023"
 
 vids <- data.frame(From = list.files(dir_path, 
-                                     pattern = "(*.AVI|*.MP4|*.MOV|*.avi)", 
+                                     pattern = "(*.AVI|*.MP4|*.MOV)", ignore.case = T,
                                      recursive = T, full.names = T)) %>%
   mutate(Parent = dirname(dirname(From)), 
          Station = basename(dirname(dirname(From))), 

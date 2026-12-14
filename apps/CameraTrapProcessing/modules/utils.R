@@ -64,7 +64,7 @@ read_exif_parallel <- function(dir_path){
   clusterEvalQ(cl, library(exifr))
   
   vid_files <- list.files(dir_path, recursive = T,
-                          pattern = "(*.AVI|*.MP4|*.MOV|*.avi|*.JPG|*.jpg)", full.names = T)
+                          pattern = "(*.AVI|*.MP4|*.MOV|*.JPG)", ignore.case = T, full.names = T)
   if (length(vid_files) < num_cores){
     file_batches <- msplit(vid_files, length(vid_files))
   } else {

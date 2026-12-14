@@ -62,7 +62,7 @@ get_datetime <- function(vid_file, geometry, time_format){
 #### Main code ####
 ## Get video paths found in the directory
 vid_files <- list.files(raw_vid_dir, recursive = T,
-                        pattern = "(*.AVI|*.MP4|*.MOV|*.avi)", full.names = T)
+                        pattern = "(*.AVI|*.MP4|*.MOV)", ignore.case = T, full.names = T)
 
 ## Get geometry for crops based on the CT brand
 brand <- tolower(brand)
