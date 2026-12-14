@@ -68,8 +68,8 @@ merge_ct_videos(
 
 
 #### CT Step 1: EXIF Extraction ####
-path_processed <- "G:/Shared drives/01_Current_Projects_A-D/CR203 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/23 - September 2026/20260901/CT Swiss_20260901/"
-path_raw       <- "G:/Shared drives/01_Current_Projects_A-D/CR203 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/01 Raw/23 - September 2026/20260901/CT Swiss_20260901/"
+path_processed <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/Eng Neo Forest Monitoring/43 - November 2026/20261112/"
+path_raw       <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/01 Raw/Eng Neo Forest Monitoring/43 - November 2026/20261112/"
 
 extract_exif(
   path_processed        = path_processed,
@@ -97,7 +97,7 @@ offset_datetime(
 
 #### CT Step 2: Merge EXIFs ####
 ## Uncomment and fill in path before running
-path_exif_folder <- "G:/Shared drives/02_Archived_Projects_S-Z/Woodlands North Coast_DHI/02_Camera_Trapping/Camera_Trap_Data/02 Processed/"
+path_exif_folder <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/Windsor/Data/CT/"
 
 merging_exifs(
   path_exif_folder      = path_exif_folder,
@@ -108,7 +108,7 @@ merging_exifs(
 
 #### CT Step 3: Independent Detections ####
 ## Uncomment and fill in path before running
-input_ct_file <- "G:/Shared drives/02_Archived_Projects_S-Z/Woodlands North Coast_DHI/02_Camera_Trapping/Camera_Trap_Data/02 Processed/combined_exif_all.csv"
+input_ct_file <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/Windsor/Data/CT/combined_exif_all.csv"
 
 indp_dets(
   input_ct_file         = input_ct_file,
@@ -128,11 +128,11 @@ in_situ(path_input, time_threshold, date_format)
 
 #### Abiotic: Noise Monitoring ####
 ## Uncomment and fill in paths before running
-# path_noise       <- "Z:/path/to/noise_data.csv"
-# path_calibration <- "Z:/path/to/calibration.csv"
+path_noise       <- "G:/Shared drives/01_Current_Projects_S-Z/Seletar East EIA_JTC/03_Data/Noise/01_Raw/SE_N2.csv"
+path_calibration <- "G:/Shared drives/01_Current_Projects_S-Z/Seletar East EIA_JTC/03_Data/Noise/01_Raw/SE_N2_Calibration.csv"
 
-location      <- "Site Name"
-monitoring_pt <- "N1"
+location      <- "Seletar East"
+monitoring_pt <- "N2"
 
 noise_report(location, monitoring_pt, path_noise, path_calibration)
 
@@ -263,16 +263,16 @@ stream_report(
 
 #### Bat Recording: Step 1 Process Meta ####
 ## Uncomment and fill in paths before running
-bat_meta_file <- "F:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/10_Bat_Recordings/02_Processed/Eng Neo/20260303/meta.csv"
-bat_gps_file  <- "F:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/10_Bat_Recordings/02_Processed/Eng Neo/20260303/tracks.csv"   # set to NA to skip GPS matching
-bat_wav_dir   <- NA   # set to NA to skip sorting
+bat_meta_file <- "G:/Shared drives/01_Current_Projects_A-D/CR203 EMMP_Obayashi/10_Bat_Recordings/02_Processed/20261019/meta.csv"
+bat_gps_file  <- NA   # set to NA to skip GPS matching
+bat_wav_dir   <- "G:/Shared drives/01_Current_Projects_A-D/CR203 EMMP_Obayashi/10_Bat_Recordings/01_Raw/20261019/wav_files/"  # set to NA to skip sorting
 
 process_bat_meta(
   meta_file         = bat_meta_file,
   species_db_path   = BAT_SPECIES_DB_PATH,
   delimiter         = "_",
-  wav_folder        = NA,          # or bat_wav_dir to sort .wav files
-  handheld_gps_file = NA,          # or bat_gps_file to match GPS
+  wav_folder        = bat_wav_dir,
+  handheld_gps_file = bat_gps_file,
   output_dir        = dirname(bat_meta_file)
 )
 
@@ -313,18 +313,18 @@ recover_bat_meta(
 
 
 #### Flora Photo Filing: Sort Photos ####
-flora_datasheet_path <- "C:/Users/joejyn/Downloads/FABACEAE_OTHERS.xlsx"
+flora_datasheet_path <- "G:/Shared drives/01_Current_Projects_A-D/BTNR_NParks/02_Data/Flora_and_Arboriculture/Main data files/BTNR_Master data_v195_JO.xlsx"
 flora_photos_dir     <- "G:/Shared drives/01_Current_Projects_A-D/BTNR_NParks/06_Photos/Flora_and_Arboriculture"
-flora_sorted_dir     <- "G:/Shared drives/01_Current_Projects_A-D/BTNR_NParks/08_Reports/02 Interim Reports/Interim Report 4/Fabaceae_Others"
+flora_sorted_dir     <- "G:/Shared drives/01_Current_Projects_A-D/BTNR_NParks/08_Reports/02 Interim Reports/Batch 5.1_02/"
 
-flora_status_to_sort <- c("To sort (Batch 4.3)")
+flora_status_to_sort <- c("Batch 5.1")
 
 sort_flora_photos(
   datasheet_path = flora_datasheet_path,
   photos_dir     = flora_photos_dir,
   sorted_dir     = flora_sorted_dir,
   status_to_sort = flora_status_to_sort,
-  sheet_name     = "Photo Filing (For JO)"
+  sheet_name     = "Tree Tagging"
 )
 
 
