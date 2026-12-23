@@ -6,6 +6,8 @@ setwd("C:/Users/Joejyn/OneDrive/Camphora/Data_analysis/CamphoraToolkitHub_Git/")
 
 source("apps/CameraTrapProcessing/modules/utils.R")
 source("apps/CameraTrapProcessing/CT_Step0.1_MergeVids.R")
+source("apps/CameraTrapProcessing/CT_Step0.2_FixVideoNames.R")
+source("apps/CameraTrapProcessing/CT_Step0.3_ProcessedToRaw.R")
 source("apps/CameraTrapProcessing/CT_Step1_ExtractExif.R")
 source("apps/CameraTrapProcessing/CT_Step1.1_OffsetDateTime.R")
 source("apps/CameraTrapProcessing/CT_Step2_MergeExifs.R")
@@ -67,9 +69,37 @@ merge_ct_videos(
 )
 
 
+#### CT Step 0.2: Fix Video Names ####
+## Processed folder with remarks in the video names instead of the species folder names
+## Uncomment and fill in path before running
+# ct_fix_dir <- "G:/Shared drives/.../02 Processed/24 - October 2026/20261007/"
+
+ct_fix_mode <- "dry_run"   # "dry_run" -> preview only | "move" -> rename and move the videos
+
+fix_video_names(
+  dir_path = ct_fix_dir,
+  mode     = ct_fix_mode
+)
+
+
+#### CT Step 0.3: Processed to Raw ####
+## Processed and raw folders of the same Station_SampleDate, when raw videos were deleted
+
+ct_restore_processed <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/Eng Neo Forest Monitoring/42 - October 2026/20261020/CT23_20261020/"
+ct_restore_raw       <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/01 Raw/Eng Neo Forest Monitoring/42 - October 2026/20261020/CT23_20261020/"
+
+ct_restore_mode <- "copy"   # "dry_run" -> preview only | "copy" -> copy missing videos to raw
+
+processed_to_raw(
+  processed_dir = ct_restore_processed,
+  raw_dir       = ct_restore_raw,
+  mode          = ct_restore_mode
+)
+
+
 #### CT Step 1: EXIF Extraction ####
-path_processed <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/Eng Neo Forest Monitoring/43 - November 2026/20261112/"
-path_raw       <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/01 Raw/Eng Neo Forest Monitoring/43 - November 2026/20261112/"
+path_processed <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/Eng Neo Forest Monitoring/42 - October 2026/"
+path_raw       <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/01 Raw/Eng Neo Forest Monitoring/42 - October 2026/"
 
 extract_exif(
   path_processed        = path_processed,
@@ -79,14 +109,14 @@ extract_exif(
 
 
 #### CT Step 1.1: Offset DateTime ####
-exif_path <- "G:/Shared drives/02_Archived_Projects_S-Z/Woodlands North Coast_DHI/02_Camera_Trapping/Camera_Trap_Data/02 Processed/20230116/CT09_20230116/CT09_20230116_exif.csv"
+exif_path <- "G:/Shared drives/01_Current_Projects_A-D/CR202 EMMP_Obayashi/02_Camera_Trapping/Camera_Trap_Data/02 Processed/Eng Neo Forest Monitoring/41 - September 2026/20260904/CT23_20260904/CT23_20260904_exif.csv"
 
 ## Either a number of hours (e.g. -12) or the correct DateTime of the anchor video
-offset <- "2022-12-14 06:30:00"
+offset <- "2026-08-07 09:05:00"
 
 ## Optional: name of the first video with a wrong clock. Videos before it are left
 ## untouched, and it becomes the anchor. NA corrects the whole exif from the first video.
-from_video <- "IMG_0008.AVI"   # e.g. "IMG_0008.AVI" or NA
+from_video <- NA   # e.g. "IMG_0008.AVI" or NA
 
 offset_datetime(
   exif_path  = exif_path,
@@ -97,7 +127,7 @@ offset_datetime(
 
 #### CT Step 2: Merge EXIFs ####
 ## Uncomment and fill in path before running
-path_exif_folder <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/Windsor/Data/CT/"
+path_exif_folder <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/EngNeo/Data/CT"
 
 merging_exifs(
   path_exif_folder      = path_exif_folder,
@@ -108,7 +138,7 @@ merging_exifs(
 
 #### CT Step 3: Independent Detections ####
 ## Uncomment and fill in path before running
-input_ct_file <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/Windsor/Data/CT/combined_exif_all.csv"
+input_ct_file <- "C:/Users/joejyn/OneDrive/Camphora/Projects/CR202_Obayashi/EngNeo/Data/CT/combined_exif_all.csv"
 
 indp_dets(
   input_ct_file         = input_ct_file,

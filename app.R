@@ -31,6 +31,8 @@ library(shinyFiles)
 
 source("apps/CameraTrapProcessing/modules/utils.R")
 source("apps/CameraTrapProcessing/CT_Step0.1_MergeVids.R")
+source("apps/CameraTrapProcessing/CT_Step0.2_FixVideoNames.R")
+source("apps/CameraTrapProcessing/CT_Step0.3_ProcessedToRaw.R")
 source("apps/CameraTrapProcessing/CT_Step1_ExtractExif.R")
 source("apps/CameraTrapProcessing/CT_Step1.1_OffsetDateTime.R")
 source("apps/CameraTrapProcessing/CT_Step2_MergeExifs.R")
@@ -68,8 +70,8 @@ IA_MATRIX_PATH      <- "apps/ImpactAssessment/data/ConsequenceSignificanceMatrix
 ARBO_RMD_PATH       <- "apps/ArboReport/modules/arboreport_full.Rmd"
 ARBO_XL_RULES_PATH  <- "apps/ArboReport_Excel/data/ArboExcel_Rules.xlsx"
 BAT_SPECIES_DB_PATH <- "apps/BatRecordingProcessing/data/Species_Database_Bats.csv"
-VERSION         <- "v2.10"
-UPDATE_DATE     <- "2026-12-14"
+VERSION         <- "v2.11"
+UPDATE_DATE     <- "2026-12-23"
 options(shiny.maxRequestSize = 30 * 1024^2)
 
 # ── Project Registry ──────────────────────────────────────────────────────────────────────────────
@@ -113,8 +115,8 @@ PROJECTS <- list(
     icon        = "camera",
     category    = "Fauna",
     status      = "live",
-    version     = "v2.5",
-    updated     = "2026-12-14"
+    version     = "v2.6",
+    updated     = "2026-12-23"
   ),
 
   list(
@@ -526,6 +528,110 @@ ui <- page_navbar(
                verbatimTextOutput("s01_log_output"), height = 200),
           card(card_header(tagList(bsicons::bs_icon("table"), " Renaming plan")),
                div(style = "overflow-x: auto;", tableOutput("s01_preview_table")))
+        )
+      )
+    ),
+
+    # Step 0.2: Fix Video Names
+    nav_panel(
+      title = icon_text("Step 0.2: Fix Video Names", "pencil-square"),
+      value = "ct_step0_2",
+
+      layout_sidebar(
+        fillable = TRUE,
+        sidebar = sidebar(
+          width = 340,
+
+          p(class = "small text-muted",
+            "Only needed when remarks were typed into the video names instead of the species folder
+             names. Run this on the processed folder after ID-ing."),
+
+          h5("Input folder", class = "fw-bold mt-1"),
+
+          p(class = "mb-1",
+            tooltip(span("Processed folder", bsicons::bs_icon("info-circle")),
+                    "A processed Station_SampleDate folder, or a folder holding several of them.")),
+          shinyDirButton("s02_dir", label = "Browse...",
+                         title = "Choose the processed folder",
+                         class = "btn-outline-secondary w-100 mb-1"),
+          verbatimTextOutput("s02_dir_display", placeholder = TRUE),
+
+          hr(),
+          h5("Mode", class = "fw-bold mt-1"),
+          radioButtons("s02_mode",
+                       label = NULL,
+                       choices = c("Preview only (no changes)" = "dry_run",
+                                   "Move (rename and move the videos)" = "move"),
+                       selected = "dry_run"),
+
+          hr(),
+          actionButton("s02_run_btn",
+                       label = tagList(bsicons::bs_icon("play-fill"), " Run"),
+                       class = "btn-primary w-100")
+        ),
+
+        layout_column_wrap(
+          width = 1,
+          card(card_header(tagList(bsicons::bs_icon("terminal"), " Log")),
+               verbatimTextOutput("s02_log_output"), height = 200),
+          card(card_header(tagList(bsicons::bs_icon("table"), " Renaming plan")),
+               div(style = "overflow-x: auto;", tableOutput("s02_preview_table")))
+        )
+      )
+    ),
+
+    # Step 0.3: Processed to Raw
+    nav_panel(
+      title = icon_text("Step 0.3: Processed to Raw", "arrow-counterclockwise"),
+      value = "ct_step0_3",
+
+      layout_sidebar(
+        fillable = TRUE,
+        sidebar = sidebar(
+          width = 340,
+
+          p(class = "small text-muted",
+            "Only needed when raw videos were accidentally deleted. Copies the missing ones back from
+             the processed folder."),
+
+          h5("Folders", class = "fw-bold mt-1"),
+
+          p(class = "mb-1",
+            tooltip(span("Processed Station_SampleDate folder", bsicons::bs_icon("info-circle")),
+                    "The processed station folder (e.g. CT1_20261007) holding the species folders.")),
+          shinyDirButton("s03_processed_dir", label = "Browse...",
+                         title = "Choose the processed Station_SampleDate folder",
+                         class = "btn-outline-secondary w-100 mb-1"),
+          verbatimTextOutput("s03_processed_dir_display", placeholder = TRUE),
+
+          p(class = "mb-1 mt-2",
+            tooltip(span("Raw Station_SampleDate folder", bsicons::bs_icon("info-circle")),
+                    "The raw folder of the same station. If the whole station folder was deleted, select the folder it was in and it will be created again.")),
+          shinyDirButton("s03_raw_dir", label = "Browse...",
+                         title = "Choose the raw Station_SampleDate folder",
+                         class = "btn-outline-secondary w-100 mb-1"),
+          verbatimTextOutput("s03_raw_dir_display", placeholder = TRUE),
+
+          hr(),
+          h5("Mode", class = "fw-bold mt-1"),
+          radioButtons("s03_mode",
+                       label = NULL,
+                       choices = c("Preview only (no changes)" = "dry_run",
+                                   "Copy (missing videos only)" = "copy"),
+                       selected = "dry_run"),
+
+          hr(),
+          actionButton("s03_run_btn",
+                       label = tagList(bsicons::bs_icon("play-fill"), " Run"),
+                       class = "btn-primary w-100")
+        ),
+
+        layout_column_wrap(
+          width = 1,
+          card(card_header(tagList(bsicons::bs_icon("terminal"), " Log")),
+               verbatimTextOutput("s03_log_output"), height = 200),
+          card(card_header(tagList(bsicons::bs_icon("table"), " Restoring plan")),
+               div(style = "overflow-x: auto;", tableOutput("s03_preview_table")))
         )
       )
     ),
@@ -1746,6 +1852,42 @@ ui <- page_navbar(
           ),
 
           card(
+            card_header("Step 0.2: Fix Video Names"),
+            card_body(
+              p("Only needed when remarks were typed into the video names instead of the species
+                folder names. Moves everything after the first space in a video's name to its
+                species folder's name, e.g. ", code("Sus scrofa 2/RCNX0001 with piglets.AVI"),
+                " becomes ", code("Sus scrofa 2 with piglets/RCNX0001.AVI"), "."),
+              tags$ol(
+                tags$li("Select the ", strong("processed"), " folder, of one station or of many."),
+                tags$li("Run as ", strong("Preview only"), " and check the renaming plan."),
+                tags$li("Re-run as ", strong("Move"), ", then carry on with Step 1.")
+              ),
+              hr(),
+              p(strong("Note:"), " videos that are not in a species folder, or that were ID-ed in
+                Timelapse, are skipped. Nothing is changed if a video would be overwritten.")
+            )
+          ),
+
+          card(
+            card_header("Step 0.3: Processed to Raw"),
+            card_body(
+              p("Only needed when raw videos were accidentally deleted. Copies the missing videos
+                from the processed folder back to raw, without their species folders."),
+              tags$ol(
+                tags$li("Select the ", strong("processed"), " Station_SampleDate folder (e.g. ", code("CT1_20261007"), ")."),
+                tags$li("Select the ", strong("raw"), " folder of the same station. If the whole station folder was deleted, select the folder it was in."),
+                tags$li("Run as ", strong("Preview only"), " and check the videos to be restored."),
+                tags$li("Re-run as ", strong("Copy"), ".")
+              ),
+              hr(),
+              p(strong("Note:"), " videos still in raw are never overwritten. Restored videos keep
+                the modified dates of the processed ones, which Step 1 uses for the date and time,
+                so check that these are the recording dates.")
+            )
+          ),
+
+          card(
             card_header("Step 1: EXIF Extraction"),
             card_body(
               p("Extracts and merges metadata from processed (Timelapse / manually sorted) and raw video folders."),
@@ -2236,6 +2378,9 @@ server <- function(input, output, session) {
   volumes <- c(Home = fs::path_home(), drive_volumes)
 
   shinyDirChoose(input, "s01_station_dir",       roots = volumes, session = session)
+  shinyDirChoose(input, "s02_dir",               roots = volumes, session = session)
+  shinyDirChoose(input, "s03_processed_dir",     roots = volumes, session = session)
+  shinyDirChoose(input, "s03_raw_dir",           roots = volumes, session = session)
   shinyDirChoose(input, "s1_path_processed",     roots = volumes, session = session)
   shinyDirChoose(input, "s1_path_raw",           roots = volumes, session = session)
   shinyDirChoose(input, "s2_exif_folder",        roots = volumes, session = session)
@@ -2419,6 +2564,129 @@ server <- function(input, output, session) {
   output$s01_preview_table <- renderTable({
     req(s01_rv$preview_data)
     s01_rv$preview_data
+  }, striped = TRUE, hover = TRUE, bordered = TRUE, na = "")
+
+
+  # ── CT Step 0.2: Fix Video Names ────────────────────────────────────────────────────────────────
+  s02_rv <- reactiveValues(
+    log_lines    = character(0),
+    preview_data = NULL
+  )
+  s02_log <- make_logger(s02_rv)
+
+  s02_dir <- reactive({
+    req(input$s02_dir)
+    parseDirPath(volumes, input$s02_dir)
+  })
+
+  output$s02_dir_display <- renderText({
+    d <- tryCatch(s02_dir(), error = function(e) "")
+    if (length(d) == 0 || d == "") "No folder selected" else d
+  })
+
+  observeEvent(input$s02_run_btn, {
+    s02_rv$log_lines    <- character(0)
+    s02_rv$preview_data <- NULL
+
+    dir_path <- tryCatch(s02_dir(), error = function(e) "")
+    if (length(dir_path) == 0 || dir_path == "") { s02_log("ERROR: Please select a processed folder."); return() }
+
+    withProgress(message = "Fixing video names...", value = 0, {
+      tryCatch({
+        s02_rv$preview_data <- fix_video_names(
+          dir_path = dir_path,
+          mode     = input$s02_mode,
+          log_fn   = s02_log,
+          progress = function(i, n) setProgress(i / n, detail = paste(i, "of", n))
+        )
+        setProgress(1)
+
+        if (input$s02_mode == "dry_run") {
+          s02_log("Done! This was a preview — re-run as Move to apply.")
+        } else {
+          s02_log("Done!")
+        }
+
+      }, error = function(e) s02_log(paste("ERROR:", conditionMessage(e))))
+    })
+  })
+
+  output$s02_log_output <- renderText({
+    if (length(s02_rv$log_lines) == 0) "No output yet. Select a folder and click Run."
+    else paste(s02_rv$log_lines, collapse = "\n")
+  })
+
+  output$s02_preview_table <- renderTable({
+    req(s02_rv$preview_data)
+    s02_rv$preview_data
+  }, striped = TRUE, hover = TRUE, bordered = TRUE, na = "")
+
+
+  # ── CT Step 0.3: Processed to Raw ───────────────────────────────────────────────────────────────
+  s03_rv <- reactiveValues(
+    log_lines    = character(0),
+    preview_data = NULL
+  )
+  s03_log <- make_logger(s03_rv)
+
+  s03_processed_dir <- reactive({
+    req(input$s03_processed_dir)
+    parseDirPath(volumes, input$s03_processed_dir)
+  })
+
+  output$s03_processed_dir_display <- renderText({
+    d <- tryCatch(s03_processed_dir(), error = function(e) "")
+    if (length(d) == 0 || d == "") "No folder selected" else d
+  })
+
+  s03_raw_dir <- reactive({
+    req(input$s03_raw_dir)
+    parseDirPath(volumes, input$s03_raw_dir)
+  })
+
+  output$s03_raw_dir_display <- renderText({
+    d <- tryCatch(s03_raw_dir(), error = function(e) "")
+    if (length(d) == 0 || d == "") "No folder selected" else d
+  })
+
+  observeEvent(input$s03_run_btn, {
+    s03_rv$log_lines    <- character(0)
+    s03_rv$preview_data <- NULL
+
+    processed_dir <- tryCatch(s03_processed_dir(), error = function(e) "")
+    raw_dir <- tryCatch(s03_raw_dir(), error = function(e) "")
+    if (length(processed_dir) == 0 || processed_dir == "") { s03_log("ERROR: Please select a processed Station_SampleDate folder."); return() }
+    if (length(raw_dir) == 0 || raw_dir == "") { s03_log("ERROR: Please select a raw folder."); return() }
+
+    withProgress(message = "Restoring raw videos...", value = 0, {
+      tryCatch({
+        s03_rv$preview_data <- processed_to_raw(
+          processed_dir = processed_dir,
+          raw_dir       = raw_dir,
+          mode          = input$s03_mode,
+          log_fn        = s03_log,
+          progress      = function(i, n) setProgress(i / n, detail = paste(i, "of", n))
+        )
+        setProgress(1)
+
+        if (input$s03_mode == "dry_run") {
+          s03_log("Done! This was a preview — re-run as Copy to apply.")
+        } else {
+          s03_log("Done!")
+        }
+
+      }, error = function(e) s03_log(paste("ERROR:", conditionMessage(e))))
+    })
+  })
+
+  output$s03_log_output <- renderText({
+    if (length(s03_rv$log_lines) == 0) "No output yet. Select the folders and click Run."
+    else paste(s03_rv$log_lines, collapse = "\n")
+  })
+
+  output$s03_preview_table <- renderTable({
+    req(s03_rv$preview_data)
+    s03_rv$preview_data
   }, striped = TRUE, hover = TRUE, bordered = TRUE, na = "")
 
 
